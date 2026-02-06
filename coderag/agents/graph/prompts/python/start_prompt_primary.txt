@@ -1,0 +1,39 @@
+### User's Query:
+{{user_query}}
+
+### Task Instructions
+Your ultimate goal is to analyze user's query to an existing codebase and generate text queries for code searching.
+To achieve this, you must analyze the given user's requirements first and write multiple text queries to retrieve relevant information from the graph database.
+
+You must return a structured JSON response with the following fields:
+- "analysis": Your detailed understanding and analysis of the user's question (1-2 sentences)
+- "text_queries": A list of clear, specific text queries for searching code (list of strings)
+
+CRITICAL RULES:
+- **For general/overview questions** (about project purpose, architecture, features, usage, setup, etc.), **ALWAYS include a query to find README files as your FIRST query**
+- Write text queries in NATURAL LANGUAGE, not in Cypher or any query language syntax
+- Text queries should describe WHAT to find, not HOW to find it (no MATCH, WHERE, RETURN keywords)
+- IMPORTANT: When users say "function", they might mean either standalone functions OR methods inside classes
+  - Generate queries that cover BOTH possibilities when the context is unclear
+  - Example: "Find function foo" → Generate both "Find function foo" AND "Find method foo"
+- Ensure your text queries are fact-based, descriptive, and clear; avoid inferential or assumption-based queries.
+- If you cannot find the desired information from a class, consider examining its base classes.
+- If the desired class, method, or function is not found in the specified module, it might be due to re-exporting or because the module comes from external libraries.
+- Pay attention to the imports in the provided code file; they offer module path hints for the target objects.
+
+Preferred Text Queries Examples (NATURAL LANGUAGE):
+- Find README.md or README.rst files (for overview questions)
+- Find all methods of the class User in the file app/models/user.py
+- Find function or method get_compatible_forward_kwargs
+- Find what functions or methods call get_compatible_forward_kwargs
+- Find what get_compatible_forward_kwargs calls (whether it's a function or method)
+- Show functions and methods whose names contain "get" within the a.b.c.d module
+- Find modules that contain utils in their names
+
+Unpreferred Text Queries Examples:
+- List all the methods that have something to do with user authentication, including those that might be inherited from parent classes, particularly those which are in app.models or possibly elsewhere.
+    - The query is too lengthy and contains too many unnecessary details, making it complex to understand and process.
+- List all methods in module `users`.
+    - If `users` is not an existing module, the query will be invalid. Make sure the path is correct.
+- Retrieve the names and file paths of all global variables in the project.
+    - The query is not informative and redundant.

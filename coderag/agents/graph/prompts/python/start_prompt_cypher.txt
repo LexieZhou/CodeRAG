@@ -1,0 +1,77 @@
+#### User Intent Analysis:
+{user_analysis}
+
+#### Specific Search Targets:
+{text_queries}
+
+#### Task Instructions:
+Generate focused Cypher queries to find the code elements described above. Your task is to decompose the given text queries into several simple ones and try to use precise or fuzzy matching, and then translate the decomposed text queries into the corresponding Cypher queries. Generate concise, targeted Cypher queries that directly address the text queries above. Avoid overly broad queries.
+
+You must return a structured JSON response with the following fields:
+- "cypher_queries": A list of Cypher query strings (without the ```cypher markers)
+- "explanation": Brief explanation of what the queries search for
+
+#### NOTE:
+- If the attributes to be returned by the query are not specified, please return the entire node.
+- IMPORTANT: Generate targeted and specific Cypher queries. Prefer queries that return specific methods, functions, or minimal code elements rather than entire classes or files. Use LIMIT clauses to control result size.
+
+#### Important Rules:
+
+1. **IMPORTANT: Generate AT LEAST one Cypher query for EACH text query above** 
+2. **Aim for 4-8 total Cypher queries** to cover all the text queries comprehensively
+3. **ALWAYS return entire nodes**: Use `RETURN f`, `RETURN m`, `RETURN c` etc.
+4. **Use fuzzy matching**: Use patterns like `WHERE node.name =~ '.*pattern.*'`
+5. **ALWAYS add LIMIT Clauses**: Prevent overwhelming results with `LIMIT 10` to control result size
+6. **Be specific**: Focus on the exact elements mentioned in the text queries
+7. **Function vs Method Ambiguity**: When text query mentions "function", search BOTH:
+   - Function nodes (standalone functions at module level)  
+   - Method nodes (functions inside classes)
+   - Use UNION or generate separate queries to cover both cases
+
+### Graph Schema Definition
+The database contains information about a codebase, structured with the following nodes and relationships.
+{{db_schema}}
+
+#### Useful Exampls
+
+**For "Find the main README file":**
+```cypher
+MATCH (f:File) WHERE toLower(f.name) CONTAINS 'readme' RETURN f LIMIT 5
+```
+
+**For "Find functions used in similar contexts":**
+```cypher
+MATCH (f1:Function)-[:CALLS]->(f2:Function)
+WHERE f1.name = '{context_function}'
+RETURN f2
+LIMIT 10
+```
+
+
+**For "Find classes that inherit from Model or Base":**
+```cypher
+MATCH (c:Class)-[:INHERITS]->(base:Class)
+WHERE base.name IN ['Model', 'Base', 'BaseModel']
+RETURN c LIMIT 10
+```
+
+**For "Find files in specific directories":**
+```cypher
+MATCH (folder:Folder)-[:CONTAINS_FILE]->(f:File)
+WHERE folder.name='configs'
+RETURN f LIMIT 10
+```
+
+**For "Find classes that define method push":**
+```cypher
+MATCH (c:Class)-[:DEFINES_METHOD]->(m:Method)
+WHERE m.name = 'push' OR m.qualified_name =~ '.*push'
+RETURN c LIMIT 10
+```
+
+**For "Find test_forward methods in tests/test_models.py file":**
+```cypher
+MATCH (m:Method|Function)
+WHERE m.path = 'tests/test_models.py' AND m.name =~ '.*test_forward.*'
+RETURN m LIMIT 10
+```

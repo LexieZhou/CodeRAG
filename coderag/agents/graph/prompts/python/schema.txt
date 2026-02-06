@@ -1,0 +1,21 @@
+Node Labels and Their Key Properties:
+- Project: {name: string}
+- Package: {qualified_name: string, name: string, path: string}
+- Folder: {path: string, name: string}
+- File: {path: string, name: string, extension: string}  # Standalone node, typically not traversed in queries
+- Module: {qualified_name: string, name: string, path: string}
+- Class: {qualified_name: string, name: string, decorators: list[string], path: string, docstring: string, start_line: int, end_line: int}
+- Function: {qualified_name: string, name: string, decorators: list[string], path: string, docstring: string, start_line: int, end_line: int}  # Top-level or nested functions outside classes
+- Method: {qualified_name: string, name: string, decorators: list[string], path: string, docstring: string, start_line: int, end_line: int}  # Functions defined inside classes/interfaces
+
+Key Distinction:
+- Function: Standalone functions defined at module level or nested inside other functions
+- Method: Functions defined inside a Class or Interface
+
+Relationships (source)-[REL_TYPE]->(target):
+- (Project|Package|Folder) -[:CONTAINS_PACKAGE|CONTAINS_FOLDER|CONTAINS_FILE|CONTAINS_MODULE]-> (various)
+- Module -[:DEFINES]-> (Class|Function)
+- Module -[:IMPORT]-> (Class|Function)
+- Class -[:DEFINES_METHOD]-> Method
+- Class -[:INHERITS]-> Class
+- (Function|Method) -[:CALLS]-> (Function|Method)
