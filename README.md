@@ -74,7 +74,7 @@ uv run streamlit run app.py
 
 #### Step2: 💻 Interactive Command Line Interface
 ```bash
-uv run python main.py --repo /path/to/repo --max-iterations 3
+uv run python main.py --repo /path/to/repo
 ```
 
 ### Running Benchmark Testing

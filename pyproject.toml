@@ -1,0 +1,86 @@
+[project]
+name = "coderag"
+version = "0.1.0"
+description = "An agentic Code Retrieval-Augmented Generation (RAG) framework"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    # Core LLM and AI
+    "pydantic-ai>=0.0.1",
+    "pydantic>=2.0.0",
+    "openai>=1.0.0",
+    
+    # Vector and Graph Databases
+    "chromadb>=0.4.0",
+    "neo4j>=5.0.0",
+    
+    # Embeddings and Reranking
+    "sentence-transformers>=2.0.0",
+    "transformers>=4.30.0",
+    "torch>=2.0.0",
+    
+    # Code Analysis
+    "llama-index>=0.9.0",
+    "tree-sitter>=0.20.0",
+    "tree-sitter-language-pack>=0.1.0",
+    "tree-sitter-python>=0.20.0",
+    "tree-sitter-java>=0.20.0",
+    "tree-sitter-javascript>=0.20.0",
+    "tree-sitter-typescript>=0.20.0",
+    
+    # Text Search
+    "rank-bm25>=0.2.2",
+    
+    # Web Interface
+    "streamlit>=1.30.0",
+    
+    # Utilities
+    "loguru>=0.7.0",
+    "python-dotenv>=1.0.0",
+    "httpx>=0.24.0",
+    "aiofiles>=23.0.0",
+    "tqdm>=4.65.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.0.0",
+    "ipython>=8.0.0",
+]
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=23.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.0.0",
+    "ipython>=8.0.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501"]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "test_eval"]
+python_files = ["test_*.py", "*_test.py"]
+asyncio_mode = "auto"
