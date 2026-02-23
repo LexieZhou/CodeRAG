@@ -40,7 +40,7 @@ class Settings:
     MODEL_NAME = "gpt-4o-mini"
     CLAUDE_MODEL_NAME = "gpt-4o-mini"
     EMBEDDING_MODEL_NAME = "embedding-bge-m3"
-    API_KEY = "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"
+    API_KEY = ""
     BASE_URL = "https://api.openai.com/v1"
     LLM_RETRIES = 5
     HTTP_TIMEOUT = 300.0
