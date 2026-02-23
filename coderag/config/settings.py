@@ -37,20 +37,20 @@ class Settings:
     """Global settings for CodeRAG - all values hardcoded for simplicity."""
     
     # LLM Configuration
-    MODEL_NAME = "gpt-4o"
-    CLAUDE_MODEL_NAME = "claude-sonnet-4-20250514"
+    MODEL_NAME = "gpt-4o-mini"
+    CLAUDE_MODEL_NAME = "gpt-4o-mini"
     EMBEDDING_MODEL_NAME = "embedding-bge-m3"
-    API_KEY = "000d9a74f70bf4287291cfcffc27e58ec460457e5f3dd6ecf24ca2880af5d841"
-    BASE_URL = "https://aiplatform.dev51.cbf.dev.paypalinc.com/cosmosai/llm/v1"
+    API_KEY = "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"
+    BASE_URL = "https://api.openai.com/v1"
     LLM_RETRIES = 5
-    HTTP_TIMEOUT = 60.0
+    HTTP_TIMEOUT = 300.0
     HTTP_CONNECT_TIMEOUT = 10.0
     
     # Neo4j Configuration
-    NEO4J_URI = "bolt://localhost:7687"
+    NEO4J_URI = "neo4j://127.0.0.1:7687"
     NEO4J_USERNAME = "neo4j"
     NEO4J_PASSWORD = "Lexie_neo4j02"
-    NEO4J_DATABASE = "neo4j"
+    NEO4J_DATABASE = "coderag"
     
     # Reranker Configuration
     RERANKER_MODEL = "Qwen/Qwen3-Reranker-0.6B"

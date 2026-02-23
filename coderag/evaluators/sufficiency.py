@@ -147,8 +147,31 @@ If the query asks to complete, generate, or write new code (e.g., "complete this
 
 Analyze what information these snippets provide and what's missing to answer the query."""
 
-            result = await self.pydantic_agent.run(prompt)
-            sufficiency_check = result.output
+            # Call remote LLM service (import here to ensure setup_client_mode is called first)
+            from agentAnalysis.coderag_instrumented.llm_service import sufficiency_evaluator_llm
+            from agentAnalysis.coderag_instrumented.models.llm_models import SufficiencyEvaluatorRequest
+            
+            request = SufficiencyEvaluatorRequest(
+                query_text=query_text,
+                snippets_summary=context['snippets_summary'],
+                num_snippets=context['num_snippets'],
+                avg_score=context['avg_score'],
+                max_score=context['max_score'],
+                iteration=iteration,
+                max_iterations=max_iterations
+            )
+            response = await sufficiency_evaluator_llm(request)
+            
+            # Convert Response to SufficiencyCheck
+            status_value = response.status.lower() if isinstance(response.status, str) else response.status
+            sufficiency_check = SufficiencyCheck(
+                status=SufficiencyStatus.SUFFICIENT if status_value == "sufficient" else SufficiencyStatus.INSUFFICIENT,
+                confidence=response.confidence,
+                provided_info=response.provided_info,
+                missing_info=response.missing_info,
+                explanation=response.explanation,
+                should_iterate=response.should_iterate
+            )
 
             # Override should_iterate based on iteration count and status
             if iteration >= max_iterations:

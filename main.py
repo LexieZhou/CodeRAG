@@ -7,6 +7,10 @@ with query refinement to find and understand code in repositories.
 
 import os
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
+# Disable HuggingFace network checks
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
+os.environ["TRANSFORMERS_NO_ADVISORY_WARNINGS"] = "1"
 
 import asyncio
 import sys
@@ -115,4 +119,28 @@ Note: All configuration (iterations, windows, etc.) is managed via setting.json
 
 
 if __name__ == "__main__":
+    # Setup monitoring for agent analysis (must be in __main__ block for multiprocessing)
+    print("🔧 Initializing monitoring system...")
+    try:
+        # STEP 1: Import LLM service module (registers functions with @fast_service decorator)
+        print("📡 Importing LLM services...")
+        from agentAnalysis.coderag_instrumented.llm_service import (
+            query_analyzer_llm,
+            cypher_generator_llm,
+            sufficiency_evaluator_llm,
+            query_refinement_llm,
+            response_generator_llm
+        )
+        print("   ✅ 5 LLM services imported")
+        
+        # STEP 2: Setup client mode (rewrites imported functions as HTTP clients)
+        from agentAnalysis.coderag_instrumented.service_manager import setup_monitoring
+        setup_monitoring()
+        print("   ✅ Client mode configured - LLM calls will use HTTP")
+    except Exception as e:
+        print(f"⚠️  Failed to setup monitoring: {e}")
+        print("ℹ️  Continuing without monitoring...")
+        import traceback
+        traceback.print_exc()
+    
     main()

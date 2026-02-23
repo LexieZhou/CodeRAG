@@ -18,7 +18,7 @@ from ..utils.beautiful_logger import (
     log_status, log_section
 )
 from ..models.query import UserQuery, RefinedQuery
-from ..models.response import IterationState, FinalResponse, SufficiencyStatus
+from ..models.response import IterationState, FinalResponse, SufficiencyStatus, RerankResult
 from ..models.retrieval import CombinedResults, CodeSnippet
 from ..orchestrators.retrieval import RetrievalOrchestrator
 # from ..agents.reranker import RerankingAgent  # Replaced with QwenReranker
@@ -57,7 +57,7 @@ class MainOrchestrator:
         logger.info(f"Initializing MainOrchestrator with {window_type} windowing for {task_type} task")
         
         self.retrieval_orchestrator = RetrievalOrchestrator(repo_path=self.repo_path)
-        self.reranking_agent = QwenReranker(repo_path=self.repo_path)
+        # self.reranking_agent = QwenReranker(repo_path=self.repo_path)  # ⚠️ DISABLED FOR TESTING
         self.sufficiency_evaluator = SufficiencyEvaluator()
         self.query_refinement = QueryRefinement()
         self.response_generator = ResponseGenerator()
@@ -96,14 +96,43 @@ class MainOrchestrator:
                 snippets_to_rerank = combined_results
             
             # Step 3: Rerank results
+            # ⚠️ TEMPORARILY DISABLED FOR TESTING
             # For code completion iteration 2+, use predicted code for better reranking
-            reranked = await self.reranking_agent.rerank(
-                user_query, 
-                snippets_to_rerank,
-                predicted_code=state.predicted_code if self.code_completion and state.iteration_number > 1 else None,
-                code_completion=self.code_completion
+            # reranked = await self.reranking_agent.rerank(
+            #     user_query, 
+            #     snippets_to_rerank,
+            #     predicted_code=state.predicted_code if self.code_completion and state.iteration_number > 1 else None,
+            #     code_completion=self.code_completion
+            # )
+            # log_status(f"Reranked to top-{len(reranked.ranked_snippets)} snippets", "success")
+            
+            # TEMPORARY: Skip reranking, use all retrieved snippets directly
+            all_snippets = []
+            if snippets_to_rerank.ngram_results:
+                all_snippets.extend(snippets_to_rerank.ngram_results)
+            if snippets_to_rerank.embedding_results:
+                all_snippets.extend(snippets_to_rerank.embedding_results)
+            if snippets_to_rerank.graph_results:
+                all_snippets.extend(snippets_to_rerank.graph_results)
+            
+            # Deduplicate by (file_path, start_line, end_line)
+            seen = set()
+            unique_snippets = []
+            for snippet in all_snippets:
+                key = (snippet.file_path, snippet.start_line, snippet.end_line)
+                if key not in seen:
+                    seen.add(key)
+                    unique_snippets.append(snippet)
+            
+            # Take top-K snippets (based on existing scores or just first N)
+            top_k_snippets = unique_snippets[:self.top_k]
+            
+            reranked = RerankResult(
+                ranked_snippets=top_k_snippets,
+                rerank_scores=[1.0] * len(top_k_snippets),  # Dummy scores
+                top_k=len(top_k_snippets)
             )
-            log_status(f"Reranked to top-{len(reranked.ranked_snippets)} snippets", "success")
+            logger.info(f"⚠️  Reranking DISABLED - using {len(reranked.ranked_snippets)} retrieved snippets directly")
             
             # Update current top-K snippets in state
             state.current_top_k_snippets = reranked.ranked_snippets

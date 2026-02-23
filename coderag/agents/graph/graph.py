@@ -53,12 +53,12 @@ class GraphRetrievalAgent(BaseAgent):
         """Initialize the cypher agent with proper prompts."""
         system_prompt_cypher = self._load_prompt("system_prompt_cypher.txt")
         db_schema = self._load_prompt("schema.txt")
-        system_prompt_cypher = system_prompt_cypher.replace('{{db_schema}}', db_schema)
+        self.system_prompt_cypher = system_prompt_cypher.replace('{{db_schema}}', db_schema)
         
         # Use Claude for Cypher query generation
-        self.cypher_agent = Settings.create_claude_agent(
+        self.cypher_agent = Settings.create_pydantic_agent(
             output_type=CypherQueryOutput,
-            instructions=system_prompt_cypher
+            instructions=self.system_prompt_cypher
         )
     
     
@@ -130,7 +130,7 @@ class GraphRetrievalAgent(BaseAgent):
                 file_path = node.get('path', '')
                 if file_path and self.file_reader:
                     result = await self.file_reader.read_file(file_path)
-                    if not result.error_message and result.content:
+                    if result and not result.error_message and result.content:
                         # Use the extension from the node
                         ext = node.get('extension', '.txt').lower()
                         lang_map = {'.py': 'python', '.js': 'javascript', '.ts': 'typescript', 
@@ -175,6 +175,12 @@ class GraphRetrievalAgent(BaseAgent):
                                 metadata={"node_type": "File", "name": node.get('name', '')},
                                 found=True
                             )
+                    else:
+                        logger.debug(f"Failed to read file after trying all paths: {file_path}")
+                        return None
+                else:
+                    logger.warning(f"File path empty or FileReader not initialized")
+                    return None
             
             # For other nodes (Function, Method, Class), use CodeRetriever
             qualified_name = node.get('qualified_name', '')
@@ -233,9 +239,17 @@ class GraphRetrievalAgent(BaseAgent):
             cypher_prompt = cypher_prompt_template.replace("{user_analysis}", intent.analysis)
             cypher_prompt = cypher_prompt.replace("{text_queries}", text_queries_formatted)
             
-            # Get Cypher queries from cypher agent
-            cypher_result = await self.cypher_agent.run(cypher_prompt)
-            cypher_output = cypher_result.output
+            # Get Cypher queries from remote LLM service (import here for lazy loading)
+            from agentAnalysis.coderag_instrumented.llm_service import cypher_generator_llm
+            from agentAnalysis.coderag_instrumented.models.llm_models import CypherGeneratorRequest
+            
+            request = CypherGeneratorRequest(
+                user_analysis=intent.analysis,
+                text_queries=intent.text_queries,
+                cypher_prompt_template=cypher_prompt_template,
+                system_prompt=self.system_prompt_cypher
+            )
+            cypher_output = await cypher_generator_llm(request)
             
             logger.info(f"   Generated {len(cypher_output.cypher_queries)} focused Cypher queries")
             
@@ -263,9 +277,15 @@ class GraphRetrievalAgent(BaseAgent):
                             # Normal code extraction for this query's reasonable results
                             query_snippets = []
                             for node_data in query_results:
-                                snippet = await self._extract_code_from_node(node_data)
-                                if snippet:
-                                    query_snippets.append(snippet)
+                                try:
+                                    snippet = await self._extract_code_from_node(node_data)
+                                    if snippet:
+                                        query_snippets.append(snippet)
+                                        logger.debug(f"      ✓ Extracted: {snippet.file_path} ({snippet.start_line}-{snippet.end_line})")
+                                    else:
+                                        logger.debug(f"      ✗ Could not extract snippet from node (may not be a code entity)")
+                                except Exception as node_err:
+                                    logger.error(f"      ✗ Error extracting node: {node_err}")
                             
                             # Add unique snippets from this query
                             for snippet in query_snippets:
@@ -273,9 +293,14 @@ class GraphRetrievalAgent(BaseAgent):
                                 if snippet_key not in seen_snippets:
                                     snippets.append(snippet)
                                     seen_snippets.add(snippet_key)
+                                    logger.debug(f"      → Added to results: {snippet.file_path}")
+                                else:
+                                    logger.debug(f"      → Duplicate skipped: {snippet.file_path}")
                                 
                 except Exception as e:
                     logger.error(f"      Error executing query: {e}")
+                    import traceback
+                    logger.error(f"      Traceback: {traceback.format_exc()}")
                     continue
             
             logger.debug(f"   Graph retrieved {total_nodes} total nodes across {len(cypher_output.cypher_queries)} queries")

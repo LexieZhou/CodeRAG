@@ -1,0 +1,32 @@
+service_impl: fastapi
+ip: 127.0.0.1
+port: 8100
+monitor: true
+store_intermediate: true
+monitor_storage:
+  type: csv
+  store_dir: /Users/lexiezhou/Desktop/CodeRAG/agentAnalysis/results/server_monitor_data
+intermediate_storage:
+  store_dir: /Users/lexiezhou/Desktop/CodeRAG/agentAnalysis/results/server_intermediate_data
+
+service_list:
+  - module_name: agentAnalysis.coderag_instrumented.llm_service
+    name: query_analyzer_llm
+    ip: 127.0.0.1
+    port: 8100
+  - module_name: agentAnalysis.coderag_instrumented.llm_service
+    name: cypher_generator_llm
+    ip: 127.0.0.1
+    port: 8100
+  - module_name: agentAnalysis.coderag_instrumented.llm_service
+    name: sufficiency_evaluator_llm
+    ip: 127.0.0.1
+    port: 8100
+  - module_name: agentAnalysis.coderag_instrumented.llm_service
+    name: query_refinement_llm
+    ip: 127.0.0.1
+    port: 8100
+  - module_name: agentAnalysis.coderag_instrumented.llm_service
+    name: response_generator_llm
+    ip: 127.0.0.1
+    port: 8100

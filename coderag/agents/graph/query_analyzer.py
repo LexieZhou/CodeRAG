@@ -22,17 +22,17 @@ class QueryAnalyzer:
         base_prompts_dir = Path(__file__).parent / "prompts"
         self.prompts_dir = base_prompts_dir / primary_language if (base_prompts_dir / primary_language).exists() else base_prompts_dir / "python"
         
-        # Load the prompt
-        system_prompt_primary = self._load_prompt("system_prompt_primary.txt")
+        # Load the prompts (needed for remote service calls)
+        self.system_prompt_primary = self._load_prompt("system_prompt_primary.txt")
         
-        # Create Pydantic AI agent for intent analysis
+        # Create Pydantic AI agent for intent analysis (kept for fallback)
         provider = CustomOpenAIProvider()
         model = OpenAIModel(Settings.MODEL_NAME, provider=provider)
         
         self.intent_agent = Agent(
             model=model,
             output_type=QueryIntent,
-            instructions=system_prompt_primary,
+            instructions=self.system_prompt_primary,
             retries=3
         )
     
@@ -61,8 +61,17 @@ class QueryAnalyzer:
             # Load the start prompt template
             start_prompt_template = self._load_prompt("start_prompt_primary.txt")
             start_prompt = start_prompt_template.replace("{{user_query}}", user_query)
-            result = await self.intent_agent.run(start_prompt)
-            intent = result.output
+            
+            # Call remote LLM service (import here for lazy loading)
+            from agentAnalysis.coderag_instrumented.llm_service import query_analyzer_llm
+            from agentAnalysis.coderag_instrumented.models.llm_models import QueryAnalyzerRequest
+            
+            request = QueryAnalyzerRequest(
+                user_query=user_query,
+                start_prompt=start_prompt,
+                system_prompt=self.system_prompt_primary
+            )
+            intent = await query_analyzer_llm(request)
             
             logger.debug(f"Analysis: {intent.analysis}")
             logger.debug(f"Generated {len(intent.text_queries)} text queries")

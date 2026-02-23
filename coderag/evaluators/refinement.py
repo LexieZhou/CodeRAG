@@ -117,9 +117,18 @@ class QueryRefinement:
         )
         
         try:
-            # Generate refined queries using Pydantic AI
-            result = await self.pydantic_agent.run(prompt)
-            refined_query_only = result.output  # This is RefinedQueryOnly
+            # Generate refined queries using remote LLM service (import here for lazy loading)
+            from agentAnalysis.coderag_instrumented.llm_service import query_refinement_llm
+            from agentAnalysis.coderag_instrumented.models.llm_models import QueryRefinementRequest
+            
+            request = QueryRefinementRequest(
+                original_query=original_query.query,
+                provided_info=provided_info,
+                missing_info=missing_info,
+                predicted_code=predicted_code,
+                code_completion=self.code_completion
+            )
+            refined_query_only = await query_refinement_llm(request)  # This is RefinedQueryOnly
             
             # Convert RefinedQueryOnly to RefinedQuery with additional fields
             # For code completion with predicted code, use it directly for NGram

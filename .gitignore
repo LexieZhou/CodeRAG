@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+agentAnalysis/bin/
+agentAnalysis/lib/
+agentAnalysis/include/
+agentAnalysis/man/
+agentAnalysis/share/
+agentAnalysis/conda-meta/
+agentAnalysis/ssl/
+agentAnalysis/etc/
+.venv/
+env/
+venv/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+logs/
+*.log
+
+# Cache
+.coderag_cache/
+*.pkl
+
+# Database
+*.sqlite3
+*.db
+
+# ChromaDB embeddings
+data/chroma_embeddings/
+
+# Results and monitoring data
+agentAnalysis/results/
+
+# Temporary files
+*.tmp
+*.bak

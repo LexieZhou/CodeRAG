@@ -60,7 +60,7 @@ class ResponseGenerator:
             4. Highlight important implementation details
             5. Be concise but thorough"""
         
-        self.pydantic_agent = Settings.create_claude_agent(
+        self.pydantic_agent = Settings.create_pydantic_agent(
             output_type=AnswerGeneration,
             instructions=instructions
         )
@@ -98,10 +98,31 @@ class ResponseGenerator:
             missing_info
         )
         
-        # Generate answer using Pydantic AI (only generates the answer text)
+        # Generate answer using remote LLM service
+        # Note: response_generator_llm is imported at module startup via main.py
+        from agentAnalysis.coderag_instrumented.models.llm_models import ResponseGeneratorRequest
+        from agentAnalysis.coderag_instrumented.llm_service import response_generator_llm
+        
         logger.debug("   Generating answer with LLM...")
-        result = await self.pydantic_agent.run(prompt)
-        answer_generation = result.output
+        
+        # Convert snippets to dict format expected by service
+        snippets_dict = [
+            {
+                'file_path': s.file_path,
+                'source_code': s.source_code,
+                'start_line': s.start_line,
+                'end_line': s.end_line
+            }
+            for s in unique_snippets
+        ]
+        
+        request = ResponseGeneratorRequest(
+            query=original_query.query,
+            snippets=snippets_dict,
+            missing_info=missing_info,
+            code_completion=self.code_completion
+        )
+        answer_generation = await response_generator_llm(request)
         logger.success(f"   ✓ Generated {len(answer_generation.answer.split())} word answer")
         
         # Construct the complete FinalResponse with all components
